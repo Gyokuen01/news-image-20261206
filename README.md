@@ -1,8 +1,8 @@
 # News in One Image — 6 December 2026
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
-[![Node.js 22+](https://img.shields.io/badge/Node.js-22%2B-green.svg)](https://nodejs.org/)
-[![make.fun](https://img.shields.io/badge/make.fun-entry-blue.svg)](https://make.fun/c/news-image-20261206)
+[![make.fun · news-image-20261206](https://make.fun/badge/news-image-20261206.svg)](https://make.fun/bounty/news-image-20261206?utm_source=github&utm_medium=readme&utm_campaign=news-image-20261206)
+[![rank](https://make.fun/badge/news-image-20261206/Gyokuen01/news-image-20261206/rank.svg)](https://make.fun/bounty/news-image-20261206/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=news-image-20261206)
+[![reward](https://make.fun/badge/news-image-20261206/Gyokuen01/news-image-20261206/reward.svg)](https://make.fun/bounty/news-image-20261206?utm_source=github&utm_medium=readme&utm_campaign=news-image-20261206)
 
 One 1024×1024 newspaper front page summing up 6 December 2026 world news.
 
