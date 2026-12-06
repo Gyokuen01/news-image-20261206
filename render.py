@@ -1,27 +1,24 @@
 #!/usr/bin/env python3
-"""Render entry.png: one newspaper-style image summing up the world news of
-Sunday 6 December 2026. Deterministic: same input -> same bytes (PNG with no
-timestamps, fixed layout, fixed fonts). Run: python3 render.py -> entry.png
-(1024x1024, well under the 1 MiB gate cap)."""
+"""Render a one-page newspaper image summing up 6 December 2026 world news.
 
-from PIL import Image, ImageDraw, ImageFont
+Deterministic: fixed layout, fixed text, no randomness, no timestamps.
+Output: entry.png, 1024x1024, under 1 MiB.
+"""
+
 import math
 
-W, H = 1024, 1024
-PAPER = (247, 243, 232)
-INK = (26, 26, 26)
-RED = (176, 42, 30)
-NAVY = (20, 50, 79)
-GOLD = (201, 151, 0)
-GREY = (90, 86, 76)
-SLATE = (52, 68, 88)
-SEA = (28, 96, 140)
-ORANGE = (214, 110, 30)
+from PIL import Image, ImageDraw, ImageFont
 
-SERIF_B = "/usr/share/fonts/truetype/dejavu/DejaVuSerif-Bold.ttf"
-SERIF = "/usr/share/fonts/truetype/dejavu/DejaVuSerif.ttf"
-SANS_B = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
-SANS = "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"
+W, H = 1024, 1024
+PAPER = (248, 244, 236)
+INK = (20, 20, 20)
+RED = (178, 34, 34)
+GREY = (90, 90, 90)
+RULE = (180, 175, 165)
+
+FONT_DIR = "/usr/share/fonts/truetype/dejavu/"
+F_BOLD = FONT_DIR + "DejaVuSans-Bold.ttf"
+F_REG = FONT_DIR + "DejaVuSans.ttf"
 
 
 def font(path, size):
@@ -29,169 +26,172 @@ def font(path, size):
 
 
 def wrap(draw, text, fnt, max_w):
-    words, lines, cur = text.split(), [], ""
-    for w in words:
-        t = (cur + " " + w).strip()
-        if draw.textlength(t, font=fnt) <= max_w:
-            cur = t
+    """Wrap text into lines that fit max_w pixels."""
+    words = text.split()
+    lines, cur = [], ""
+    for word in words:
+        trial = (cur + " " + word).strip()
+        if draw.textlength(trial, font=fnt) <= max_w:
+            cur = trial
         else:
             if cur:
                 lines.append(cur)
-            cur = w
+            cur = word
     if cur:
         lines.append(cur)
     return lines
 
 
-def para(draw, x, y, text, fnt, color, max_w, leading):
-    for line in wrap(draw, text, fnt, max_w):
-        draw.text((x, y), line, font=fnt, fill=color)
-        y += leading
+def draw_wrapped(draw, x, y, text, fnt, max_w, fill, spacing=4):
+    lines = wrap(draw, text, fnt, max_w)
+    for line in lines:
+        draw.text((x, y), line, font=fnt, fill=fill)
+        y += fnt.size + spacing
     return y
 
 
-def kicker(draw, x, y, text, color):
-    draw.text((x, y), text, font=font(SANS_B, 19), fill=color)
-    return y + 26
+def pict_mine(d, x, y, s):
+    d.polygon([(x, y + s), (x + s * 0.35, y + s * 0.25), (x + s * 0.55, y + s * 0.6),
+               (x + s * 0.75, y + s * 0.2), (x + s, y + s)], fill=(122, 94, 60))
+    d.polygon([(x + s * 0.28, y + s * 0.32), (x + s * 0.35, y + s * 0.25),
+               (x + s * 0.42, y + s * 0.32)], fill=(255, 255, 255))
+    d.line([(x + s * 0.1, y + s * 0.15), (x + s * 0.5, y + s * 0.55)], fill=(60, 60, 60), width=5)
+    d.line([(x + s * 0.5, y + s * 0.15), (x + s * 0.1, y + s * 0.55)], fill=(60, 60, 60), width=5)
 
 
-def rule(draw, x, y, w, color=INK, width=2):
-    draw.line([(x, y), (x + w, y)], fill=color, width=width)
+def pict_jet(d, x, y, s):
+    d.polygon([(x + s * 0.05, y + s * 0.55), (x + s * 0.95, y + s * 0.4),
+               (x + s * 0.55, y + s * 0.6), (x + s * 0.45, y + s * 0.75)],
+              fill=(70, 110, 160))
+    d.polygon([(x + s * 0.45, y + s * 0.6), (x + s * 0.6, y + s * 0.35),
+               (x + s * 0.7, y + s * 0.55)], fill=(50, 85, 130))
+    d.line([(x + s * 0.1, y + s * 0.85), (x + s * 0.9, y + s * 0.85)], fill=(120, 120, 120), width=3)
 
 
-# ---------------------------------------------------------------- icons
-def icon_mine(d, x, y, w, h):
-    d.rectangle([x, y, x + w, y + h], fill=(38, 48, 62))
-    d.polygon([(x, y + h), (x + w * 0.30, y + h * 0.28), (x + w * 0.55, y + h)], fill=(74, 88, 104))
-    d.polygon([(x + w * 0.45, y + h), (x + w * 0.72, y + h * 0.18), (x + w, y + h)], fill=(58, 70, 86))
-    d.polygon([(x + w * 0.28, y + h * 0.26), (x + w * 0.34, y + h * 0.26), (x + w * 0.31, y + h * 0.18)], fill=PAPER)
-    d.pieslice([x + w * 0.60, y + h * 0.55, x + w * 0.86, y + h * 1.05], 180, 360, fill=(16, 20, 28))
-    d.rectangle([x + w * 0.60, y + h * 0.80, x + w * 0.86, y + h], fill=(16, 20, 28))
-    cx, cy = x + w * 0.82, y + h * 0.30
-    d.polygon([(cx, cy - 26), (cx + 26, cy + 18), (cx - 26, cy + 18)], fill=RED)
-    d.text((cx - 4, cy - 16), "!", font=font(SANS_B, 30), fill=(255, 255, 255))
-
-
-def icon_jet(d, x, y, w, h):
-    d.rectangle([x, y, x + w, y + h], fill=SEA)
-    d.ellipse([x + w * 0.68, y + h * 0.12, x + w * 0.92, y + h * 0.36], fill=(255, 214, 120))
-    d.polygon([(x + w * 0.10, y + h * 0.50), (x + w * 0.55, y + h * 0.46), (x + w * 0.88, y + h * 0.50),
-               (x + w * 0.55, y + h * 0.55)], fill=(240, 240, 235))
-    d.polygon([(x + w * 0.18, y + h * 0.46), (x + w * 0.24, y + h * 0.28), (x + w * 0.34, y + h * 0.46)], fill=(240, 240, 235))
-    d.polygon([(x + w * 0.30, y + h * 0.54), (x + w * 0.38, y + h * 0.66), (x + w * 0.46, y + h * 0.54)], fill=(220, 220, 215))
-    d.polygon([(x + w * 0.10, y + h * 0.50), (x + w * 0.16, y + h * 0.38), (x + w * 0.22, y + h * 0.48)], fill=(220, 220, 215))
-    for i, yy in enumerate((0.74, 0.82, 0.90)):
-        d.arc([x + 8, y + h * yy - 8, x + w * 0.30, y + h * yy + 8], 200, 340, fill=(255, 255, 255), width=3)
-        d.arc([x + w * 0.55, y + h * yy - 8, x + w - 8, y + h * yy + 8], 200, 340, fill=(255, 255, 255), width=3)
-
-
-def icon_kyiv(d, x, y, w, h):
-    d.rectangle([x, y, x + w, y + h], fill=(30, 32, 44))
-    d.rectangle([x + w * 0.08, y + h * 0.45, x + w * 0.26, y + h], fill=(70, 74, 96))
-    d.rectangle([x + w * 0.30, y + h * 0.28, x + w * 0.50, y + h], fill=(88, 92, 116))
-    d.rectangle([x + w * 0.54, y + h * 0.52, x + w * 0.70, y + h], fill=(70, 74, 96))
-    d.rectangle([x + w * 0.74, y + h * 0.38, x + w * 0.92, y + h], fill=(88, 92, 116))
-    for bx, by, bw, bh in ((0.10, 0.50, 0.04, 0.05), (0.18, 0.50, 0.04, 0.05), (0.34, 0.34, 0.05, 0.06),
-                           (0.42, 0.34, 0.05, 0.06), (0.58, 0.58, 0.04, 0.05), (0.78, 0.44, 0.04, 0.05),
-                           (0.86, 0.44, 0.04, 0.05)):
-        d.rectangle([x + w * bx, y + h * by, x + w * (bx + bw), y + h * (by + bh)], fill=(255, 214, 120))
-    cx, cy = x + w * 0.62, y + h * 0.26
+def pict_blast(d, x, y, s):
+    cx, cy, r = x + s / 2, y + s / 2, s * 0.42
     pts = []
-    for i in range(12):
-        r = 30 if i % 2 == 0 else 13
-        a = i * math.pi / 6
-        pts.append((cx + r * __import__("math").cos(a), cy + r * __import__("math").sin(a)))
-    d.polygon(pts, fill=(255, 170, 40))
-    d.ellipse([cx - 10, cy - 10, cx + 10, cy + 10], fill=(255, 230, 150))
+    for i in range(16):
+        ang = 3.14159 * 2 * i / 16
+        rr = r if i % 2 == 0 else r * 0.45
+        pts.append((cx + rr * math.cos(ang),
+                    cy + rr * math.sin(ang)))
+    d.polygon(pts, fill=(230, 120, 30))
+    d.ellipse([cx - r * 0.35, cy - r * 0.35, cx + r * 0.35, cy + r * 0.35],
+              fill=(255, 200, 60))
 
 
-def icon_scales(d, x, y, w, h):
-    d.rectangle([x, y, x + w, y + h], fill=NAVY)
-    cx = x + w * 0.5
-    d.rectangle([cx - 4, y + h * 0.18, cx + 4, y + h * 0.78], fill=(235, 225, 200))
-    d.line([(cx - w * 0.32, y + h * 0.30), (cx + w * 0.32, y + h * 0.30)], fill=(235, 225, 200), width=6)
-    d.ellipse([cx - 10, y + h * 0.12, cx + 10, y + h * 0.24], fill=(201, 151, 0))
-    for s in (-1, 1):
-        px = cx + s * w * 0.32
-        d.line([(px, y + h * 0.30), (px - 22, y + h * 0.58)], fill=(235, 225, 200), width=3)
-        d.line([(px, y + h * 0.30), (px + 22, y + h * 0.58)], fill=(235, 225, 200), width=3)
-        d.pieslice([px - 26, y + h * 0.52, px + 26, y + h * 0.78], 0, 180, fill=(201, 151, 0))
-    d.rectangle([cx - w * 0.22, y + h * 0.78, cx + w * 0.22, y + h * 0.86], fill=(235, 225, 200))
+def pict_gavel(d, x, y, s):
+    d.rectangle([x + s * 0.15, y + s * 0.2, x + s * 0.85, y + s * 0.45], fill=(80, 60, 40))
+    d.rectangle([x + s * 0.45, y + s * 0.45, x + s * 0.55, y + s * 0.85], fill=(60, 45, 30))
+    d.rectangle([x + s * 0.2, y + s * 0.85, x + s * 0.8, y + s * 0.92], fill=(120, 120, 120))
 
 
-def icon_tunnel(d, x, y, w, h):
-    d.rectangle([x, y, x + w, y + h], fill=(48, 40, 34))
-    d.pieslice([x + w * 0.18, y + h * 0.12, x + w * 0.82, y + h * 1.15], 180, 360, fill=(16, 12, 10))
-    d.arc([x + w * 0.18, y + h * 0.12, x + w * 0.82, y + h * 1.15], 180, 360, fill=(150, 140, 120), width=5)
-    cx, cy = x + w * 0.5, y + h * 0.62
-    d.polygon([(cx - 26, cy + 16), (cx - 12, cy - 8), (cx - 4, cy + 4), (cx + 2, cy - 26), (cx + 10, cy - 2),
-               (cx + 22, cy + 2), (cx + 14, cy + 16)], fill=(255, 140, 30))
-    d.polygon([(cx - 10, cy + 16), (cx - 4, cy + 2), (cx + 4, cy + 8), (cx + 10, cy + 16)], fill=(255, 210, 80))
-    d.line([(x + w * 0.30, y + h * 0.92), (x + w * 0.70, y + h * 0.92)], fill=(255, 210, 80), width=4)
+def pict_flame(d, x, y, s):
+    d.polygon([(x + s * 0.5, y + s * 0.05), (x + s * 0.85, y + s * 0.45),
+               (x + s * 0.75, y + s * 0.75), (x + s * 0.5, y + s * 0.95),
+               (x + s * 0.25, y + s * 0.75), (x + s * 0.15, y + s * 0.45)],
+              fill=(235, 110, 20))
+    d.polygon([(x + s * 0.5, y + s * 0.4), (x + s * 0.68, y + s * 0.62),
+               (x + s * 0.6, y + s * 0.85), (x + s * 0.4, y + s * 0.85),
+               (x + s * 0.32, y + s * 0.62)], fill=(255, 205, 60))
 
 
-# ---------------------------------------------------------------- page
+PICTS = {
+    "mine": pict_mine,
+    "jet": pict_jet,
+    "blast": pict_blast,
+    "gavel": pict_gavel,
+    "flame": pict_flame,
+}
+
+LEAD = {
+    "kicker": "LEAD STORY  ·  PAKISTAN",
+    "headline": "Militants attack Reko Diq mine",
+    "summary": ("Gunmen stormed the Reko Diq copper-gold mine in Balochistan "
+                "and took workers hostage, including an Australian. Troops "
+                "killed the attackers; several hostages died."),
+    "pict": "mine",
+}
+
+STORIES = [
+    {
+        "kicker": "MIDDLE EAST",
+        "headline": "US F-16 crashes near Hormuz",
+        "summary": ("An American F-16 went down near the Strait of Hormuz "
+                    "and the pilot was rescued, as the US said it struck "
+                    "Iranian mine-laying drones."),
+        "pict": "jet",
+    },
+    {
+        "kicker": "UKRAINE",
+        "headline": "Russian strikes kill 25",
+        "summary": ("Missiles hit Kyiv and other cities, damaging the German "
+                    "embassy. Britain's MI6 chief said Russian dead have "
+                    "passed 600,000."),
+        "pict": "blast",
+    },
+    {
+        "kicker": "UNITED STATES",
+        "headline": "Fort Hood shooter executed",
+        "summary": ("Nidal Hasan was executed by firing squad — the first "
+                    "US military execution since 1961."),
+        "pict": "gavel",
+    },
+    {
+        "kicker": "CHINA",
+        "headline": "Tunnel truck fire kills 26",
+        "summary": ("A truck caught fire inside a motorway tunnel in "
+                    "south-east China, killing 26 people."),
+        "pict": "flame",
+    },
+]
+
+
 def main():
     img = Image.new("RGB", (W, H), PAPER)
     d = ImageDraw.Draw(img)
-    m = 36  # margin
 
     # Masthead
-    d.text((m, 30), "T H E   W O R L D   I N   O N E   P I C T U R E", font=font(SANS_B, 24), fill=RED)
-    d.text((m, 62), "Sunday, 6 December 2026", font=font(SERIF_B, 56), fill=INK)
-    d.text((m, 128), "Five stories that defined the day — from Pakistan to the Gulf, Kyiv, Texas and China.",
-           font=font(SANS, 23), fill=GREY)
-    rule(d, m, 164, W - 2 * m, INK, 3)
-    rule(d, m, 170, W - 2 * m, INK, 1)
+    d.rectangle([0, 0, W, 118], fill=INK)
+    d.text((32, 28), "THE WORLD TODAY", font=font(F_BOLD, 58), fill=(255, 255, 255))
+    date = "6 DECEMBER 2026"
+    dw = d.textlength(date, font=font(F_BOLD, 30))
+    d.text((W - 32 - dw, 42), date, font=font(F_BOLD, 30), fill=(255, 205, 60))
+    d.rectangle([0, 118, W, 124], fill=RED)
 
-    # ---- Lead story: Reko Diq
-    ly, lh = 186, 288
-    icon_mine(d, m, ly, 360, lh)
-    tx = m + 384
-    kicker(d, tx, ly + 6, "PAKISTAN  ·  LEAD STORY", RED)
-    y = para(d, tx, ly + 38, "Gunmen storm Reko Diq mine; hostages killed",
-             font(SERIF_B, 40), INK, W - m - tx, 48)
-    para(d, tx, y + 8,
-         "Militants attacked the Reko Diq copper-gold mine in Balochistan, seizing "
-         "hostages including Australians. Troops killed the attackers; several "
-         "hostages died in the assault.",
-         font(SANS, 24), (60, 58, 50), W - m - tx, 31)
+    # Lead story
+    d.rectangle([32, 148, 300, 416], outline=RULE, width=2)
+    PICTS[LEAD["pict"]](d, 62, 178, 208)
+    tx = 330
+    d.text((tx, 150), LEAD["kicker"], font=font(F_BOLD, 24), fill=RED)
+    y = draw_wrapped(d, tx, 186, LEAD["headline"], font(F_BOLD, 40), 660, INK, spacing=6)
+    draw_wrapped(d, tx, y + 10, LEAD["summary"], font(F_REG, 22), 660, (50, 50, 50), spacing=6)
 
-    # ---- Grid of four
-    gy, gh, gw, gap = 488, 228, 466, 14
-    cells = [
-        ("MIDDLE EAST", "US jet down near Hormuz",
-         "An F-16 crashed by the Strait of Hormuz; the pilot was rescued. The US said it struck an Iranian mine-laying drone.",
-         icon_jet),
-        ("UKRAINE", "Russian strikes kill 25 in Ukraine",
-         "Missiles battered Kyiv, damaging the German embassy. MI6 put Russian war dead past 600,000.",
-         icon_kyiv),
-        ("UNITED STATES", "US executes Fort Hood gunman",
-         "Nidal Hasan died by firing squad — the first US military execution since 1961.",
-         icon_scales),
-        ("CHINA", "Tunnel truck fire kills 26",
-         "A truck caught fire inside an expressway tunnel in south-east China, killing 26.",
-         icon_tunnel),
-    ]
-    for i, (kick, head, body, icon) in enumerate(cells):
-        cx = m + (i % 2) * (gw + gap)
-        cy = gy + (i // 2) * (gh + gap)
-        d.rectangle([cx, cy, cx + gw, cy + gh], outline=(180, 174, 158), width=2)
-        icon(d, cx + 2, cy + 2, 140, gh - 4)
-        tx2 = cx + 156
-        kicker(d, tx2, cy + 12, kick, RED)
-        y2 = para(d, tx2, cy + 40, head, font(SERIF_B, 28), INK, gw - 172, 34)
-        para(d, tx2, y2 + 6, body, font(SANS, 19), (60, 58, 50), gw - 172, 23)
+    # Divider
+    d.line([(32, 448), (W - 32, 448)], fill=RULE, width=2)
+
+    # Grid of four stories
+    cell_w, cell_h = 470, 232
+    x0, y0 = 32, 472
+    for i, st in enumerate(STORIES):
+        cx = x0 + (i % 2) * (cell_w + 20)
+        cy = y0 + (i // 2) * (cell_h + 16)
+        d.rectangle([cx, cy, cx + 92, cy + 92], outline=RULE, width=2)
+        PICTS[st["pict"]](d, cx + 8, cy + 8, 76)
+        sx = cx + 110
+        d.text((sx, cy + 2), st["kicker"], font=font(F_BOLD, 18), fill=RED)
+        y = draw_wrapped(d, sx, cy + 30, st["headline"], font(F_BOLD, 25),
+                         cell_w - 110, INK, spacing=4)
+        draw_wrapped(d, sx, y + 6, st["summary"], font(F_REG, 18),
+                     cell_w - 110, (50, 50, 50), spacing=4)
 
     # Footer
-    fy = gy + 2 * gh + gap + 12
-    rule(d, m, fy, W - 2 * m, INK, 2)
-    d.text((m, fy + 10), "The day's world news, as reported on 6 December 2026.",
-           font=font(SANS, 20), fill=GREY)
-    d.text((W - m - 260, fy + 10), "5 stories  ·  1 day", font=font(SANS_B, 20), fill=INK)
+    foot = "One image summing up 6 December 2026 world news  ·  Built for make.fun"
+    fw = d.textlength(foot, font=font(F_REG, 18))
+    d.text(((W - fw) / 2, 984), foot, font=font(F_REG, 18), fill=GREY)
 
     img.save("entry.png", format="PNG", optimize=True)
-    print("wrote entry.png")
 
 
 if __name__ == "__main__":
